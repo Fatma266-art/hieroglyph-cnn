@@ -6,6 +6,7 @@ from datasets import load_dataset
 from sklearn.model_selection import train_test_split
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms as T
+import os
 
 SEED = 42
 TOP_K = 25                 # عدد الـ classes (20-30)
@@ -13,6 +14,12 @@ IMG_COL, LABEL_COL = "image", "label"   # اتأكدي من الأسماء ال�
 
 def set_seed(seed=SEED):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+
+
+def get_label_from_path(img):
+    """الـ label = اسم الفولدر اللي فيه الصورة (كود Gardiner)."""
+    return os.path.basename(os.path.dirname(img.filename))
+
 
 def load_raw():
     ds = load_dataset("HamdiJr/Egyptian_hieroglyphs")
@@ -22,10 +29,11 @@ def load_raw():
     return ds
 
 def get_labels(ds):
-    feat = ds.features[LABEL_COL]
-    if hasattr(feat, "names"):               # ClassLabel
-        return [feat.names[i] for i in ds[LABEL_COL]]
-    return list(ds[LABEL_COL])
+    cache = getattr(ds, "_labels_cache", None)
+    if cache is None:
+        cache = [get_label_from_path(ds[i][IMG_COL]) for i in range(len(ds))]
+        ds._labels_cache = cache
+    return cache
 
 def build_splits(ds, top_k=TOP_K, seed=SEED):
     """يستبعد UNKNOWN، ياخد أكتر top_k classes، ويعمل stratified split 70/15/15."""
