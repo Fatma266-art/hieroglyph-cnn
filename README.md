@@ -1,6 +1,8 @@
 # 𓂀 Egyptian Hieroglyph Recognition with CNNs
 
-Classifying a single Egyptian hieroglyph image into its **Gardiner code** (e.g. `D21`, `G17`, `N35`), then mapping the code to its Arabic letter and sign type.
+An Egyptian hieroglyph recognition system that classifies a single hieroglyph image into its **Gardiner code** (e.g. `D21`, `G17`, `N35`), then provides its Arabic equivalent, sign type, transliteration, and meaning.
+
+The project also includes **Grad-CAM visualization** to explain CNN predictions and an interactive **Gradio demo**.
 
 **Dataset:** [HamdiJr/Egyptian_hieroglyphs](https://huggingface.co/datasets/HamdiJr/Egyptian_hieroglyphs) (Hugging Face)
 
@@ -8,16 +10,18 @@ Classifying a single Egyptian hieroglyph image into its **Gardiner code** (e.g. 
 
 ## Project Pipeline
 
-```
-Hieroglyph image (grayscale, 50x75)
+```text
+Hieroglyph image (grayscale, 64x64)
         ↓
       Best CNN
         ↓
-Gardiner code + confidence   (e.g. D21)
+Gardiner code + confidence (e.g. D21)
         ↓
-Code → Arabic lookup table
+Gardiner → Arabic lookup table
         ↓
-Arabic letter + sign type  (+ Grad-CAM visualization)
+Arabic equivalent + sign type + transliteration + meaning
+        ↓
+Grad-CAM heatmap and visualization
 ```
 
 ---
@@ -62,7 +66,7 @@ loaders, classes = get_loaders(batch_size=32, size=64)
 loaders, classes = get_loaders(batch_size=32, size=224, pretrained=True)
 ```
 
-`loaders` is a dict with `train`, `val` and `test` DataLoaders.
+`loaders` is a dictionary containing `train`, `val`, and `test` DataLoaders.
 
 ### Train and evaluate
 
@@ -73,35 +77,83 @@ history = train(model, loaders, epochs=30, lr=1e-4, save_path="model.pth")
 print(evaluate(model, loaders["test"])["acc"])
 ```
 
-`train()` saves the checkpoint with the best **validation** accuracy. `evaluate()` returns `loss`, `acc`, `preds` and `trues`.
+- `train()` saves the checkpoint with the best validation accuracy.
+- `evaluate()` returns `loss`, `acc`, `preds`, and `trues`.
 
 ### Reproduce the VGG16 result
 
 ```bash
-python train_vgg16.py    # trains and saves vgg16.pth
-python eval_vgg16.py     # loads the best checkpoint and reports test accuracy
+python train_vgg16.py
+python eval_vgg16.py
 ```
+
+---
+
+## Hieroglyph Interpretation & Visualization
+
+### 1. Gardiner Code Lookup
+
+The lookup table maps the 25 selected Gardiner codes to their corresponding information.
+
+The table is stored in `gardiner_table.csv` and includes:
+
+- Gardiner code
+- Transliteration
+- Arabic equivalent
+- Sign type
+- Meaning and additional notes
+
+### 2. Grad-CAM Visualization
+
+Grad-CAM is applied to the best-performing CNN model to visualize the image regions that contribute to its prediction.
+
+It generates:
+- A heatmap highlighting important image regions.
+- An overlay combining the heatmap with the original hieroglyph image.
+
+### 3. Interactive Demo
+
+The project includes a Gradio interface for testing the complete recognition pipeline.
+
+Run the demo:
+
+```bash
+python demo.py
+```
+
+Upload a hieroglyph image to view:
+- Predicted Gardiner code.
+- Prediction confidence.
+- Arabic equivalent and sign information.
+- Grad-CAM visualization.
 
 ---
 
 ## Repository Structure
 
-```
+```text
 hieroglyph-cnn/
 ├── src/
-│   ├── data.py            # data loading, transforms, loaders
-│   ├── utils.py           # shared train() and evaluate()
+│   ├── data.py
+│   ├── utils.py
 │   └── models/
-│       └── vgg16.py       # VGG16 from scratch
-├── classes.json           # the 25 selected Gardiner codes
-├── splits.json            # fixed train/val/test indices
-├── prepare.py             # one-time generation of the two files above
+│       └── vgg16.py
+│
+├── classes.json
+├── splits.json
+├── gardiner_table.csv
+│
+├── prepare.py
 ├── train_vgg16.py
 ├── eval_vgg16.py
+│
+├── gradcam.py
+├── demo.py
+│
 └── requirements.txt
 ```
 
-> `*.pth` checkpoints are git-ignored. Share them through Google Drive when needed (for example, Grad-CAM needs the best model).
+> Model checkpoints (`*.pth`) are git-ignored. Share the best checkpoint separately when needed to run the demo or Grad-CAM.
 
 ---
 
@@ -115,7 +167,7 @@ hieroglyph-cnn/
 | DenseNet121 | – | Person 3 |
 | Inception v3 (transfer learning) | – | Person 3 |
 
-**Note:** the dataset is imbalanced (from 403 images for `N35` down to 30 for `N37`), so besides accuracy, please also report precision, recall, F1 and the confusion matrix.
+**Evaluation Note:** The dataset is imbalanced (from 403 images for `N35` down to 30 for `N37`). Therefore, in addition to accuracy, models should be evaluated using precision, recall, F1-score, and a confusion matrix.
 
 ---
 
@@ -123,9 +175,18 @@ hieroglyph-cnn/
 
 | Person | Responsibilities |
 |---|---|
-| **1** | Data pipeline, shared `train()`/`evaluate()`, VGG16 from scratch |
+| **1** | Data pipeline, shared `train()` / `evaluate()`, VGG16 from scratch |
 | **2** | 3-block CNN baseline and improved version, feature maps, ResNet50, metrics code |
 | **3** | DenseNet121, Inception v3 transfer learning (feature extraction + fine-tuning), Optuna, final comparison table |
-| **4** | Gardiner → Arabic table, Grad-CAM on the best model, demo |
+| **4** | Gardiner → Arabic lookup table, Grad-CAM on the best model, interactive Gradio demo |
 
-**Optional:** word-level NLP using `bbaw_egyptian` (sequence of codes → transliteration/meaning). Taken by whoever finishes first.
+---
+
+## Optional Future Work
+
+**Word-level NLP using the `bbaw_egyptian` dataset**
+
+- Input: A sequence of Gardiner codes.
+- Output: Corresponding transliteration and meaning.
+
+This is an optional extension and is not part of the completed CNN recognition pipeline.
