@@ -1,0 +1,26 @@
+code,transliteration,arabic,sign_type,meaning,note,source_checked
+N35,n,ن,Phono,Water ripple,,
+M17,i,ي,Phono,Reed leaf,Approximate Arabic vowel,yes
+S29,s,س,Phono,Folded cloth,,yes
+X1,t,ت,Phono;Ideo,Small bread loaf,,yes
+G43,w,و,Phono,Quail chick,,yes
+G17,,,Ideo,Nekhbet and Edjo - Two Ladies,No phonetic value,yes
+D21,r,ر,Phono;Ideo,Mouth,,yes
+I9,,,Det;Ideo,Tadpole,No phonetic value,yes
+V31,k,ك,Phono,Basket with handle,,yes
+E34,wn,ون,Phono,Hare,,yes
+O50,sp,سب,Phono,Threshing floor with grain,Arabic is approximate,yes
+Q3,p,,Phono,Stool,No exact Arabic equivalent for p,yes
+V13,ṯ,ث,Phono,Tethering rope,Arabic is approximate,yes
+D36,ʿ,ع,Phono;Ideo,Arm,,yes
+R8,,,Det;Ideo,Incense bowl,No phonetic value,yes
+D35,n,ن,Phono;Ideo;Det,Negative arms,,yes
+D46,d,د,Phono;Ideo,Hand,,yes
+Z1,,,Det;Ideo,Stroke,One and numerals 1-9,yes
+G35,ʿq,عق,Phono,Cormorant,Arabic is approximate,yes
+M23,nḫb,نخب,Phono,Rush with shoots,,yes
+I10,ḏ,,Phono,Horned viper,No exact Arabic equivalent,yes
+D4,iri,يري,Phono;Ideo,Eye,Arabic is approximate,yes
+D58,b,ب,Phono;Ideo,Foot,,yes
+V28,ḥ,ح,Phono,Wick,,yes
+N37,š,ش,Phono,Pool,,yes
