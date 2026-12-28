@@ -17,8 +17,9 @@ from gradcam import generate_gradcam
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parent
+ROOT = BASE_DIR.parents[1]
 
-with open(BASE_DIR / "classes.json", encoding="utf-8") as f:
+with open(ROOT / "classes.json", encoding="utf-8") as f:
     classes = json.load(f)
 
 with open(
@@ -46,7 +47,7 @@ device = get_device()
 
 model = VGG16(num_classes=len(classes))
 
-checkpoint_path = BASE_DIR / "vgg16.pth"
+checkpoint_path =ROOT / "vgg16.pth"
 
 if not checkpoint_path.exists():
     raise FileNotFoundError("vgg16.pth was not found.")
