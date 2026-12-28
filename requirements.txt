@@ -7,3 +7,7 @@ matplotlib
 pillow
 optuna
 pandas
+gradio
+transformers
+sentencepiece
+sacrebleu
