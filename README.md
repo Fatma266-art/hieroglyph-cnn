@@ -83,8 +83,8 @@ print(evaluate(model, loaders["test"])["acc"])
 ### Reproduce the VGG16 result
 
 ```bash
-python train_vgg16.py
-python eval_vgg16.py
+python -m src.train_vgg16
+python -m src.eval_vgg16
 ```
 
 ---
@@ -118,7 +118,7 @@ The project includes a Gradio interface for testing the complete recognition pip
 Run the demo:
 
 ```bash
-python demo.py
+python src/Shaimaa/demo.py
 ```
 
 Upload a hieroglyph image to view:
@@ -134,26 +134,20 @@ Upload a hieroglyph image to view:
 ```text
 hieroglyph-cnn/
 ├── src/
-│   ├── data.py
-│   ├── utils.py
-│   └── models/
-│       └── vgg16.py
-│
+│   ├── __init__.py        # makes `src.*` imports find each member folder
+│   ├── Fatma/             # data, train/evaluate, VGG16
+│   ├── Malak/             # CNNs, ResNet50, metrics, notebook
+│   ├── Hend/              # DenseNet121, Inception v3, Optuna, comparison
+│   ├── Shaimaa/           # Gardiner table, Grad-CAM, demo
+│   └── nlp/               # translation and multi-sign demo
 ├── classes.json
 ├── splits.json
-├── gardiner_table.csv
-│
-├── prepare.py
-├── train_vgg16.py
-├── eval_vgg16.py
-│
-├── gradcam.py
-├── demo.py
-│
 └── requirements.txt
 ```
 
-> Model checkpoints (`*.pth`) are git-ignored. Share the best checkpoint separately when needed to run the demo or Grad-CAM.
+Run all commands from the project root. Set `PYTHONPATH` first (PowerShell: `$env:PYTHONPATH="."`).
+
+> Model checkpoints (`*.pth`) are git-ignored. Put `vgg16.pth` in the project root.
 
 ---
 
@@ -162,8 +156,9 @@ hieroglyph-cnn/
 | Model | Test Accuracy | Owner |
 |---|---|---|
 | VGG16 (from scratch, BatchNorm) | **97.6%** | Person 1 |
-| 3-block CNN baseline | – | Person 2 |
-| ResNet50 | – | Person 2 |
+| 3-block CNN baseline | 95.9% | Person 2 |
+| Improved 3-block CNN | 97.4% | Person 2 |
+| ResNet50 | **98.1%** (ImageNet pretrained) | Person 2 |
 | DenseNet121 | – | Person 3 |
 | Inception v3 (transfer learning) | – | Person 3 |
 
@@ -182,11 +177,19 @@ hieroglyph-cnn/
 
 ---
 
-## Optional Future Work
+## NLP: Translating Sign Sequences
 
-**Word-level NLP using the `bbaw_egyptian` dataset**
+```text
+Sign images → VGG16 → Gardiner codes → hiero-transformer → English → NLLB-200 → Arabic
+```
 
-- Input: A sequence of Gardiner codes.
-- Output: Corresponding transliteration and meaning.
+- [hiero-transformer](https://huggingface.co/mattiadc/hiero-transformer) (De Cao et al. 2024, CC BY-SA 4.0): pretrained M2M100 model for Ancient Egyptian. We did not train it.
+- [NLLB-200 distilled 600M](https://huggingface.co/facebook/nllb-200-distilled-600M) (CC BY-NC 4.0, non-commercial): English to Arabic.
 
-This is an optional extension and is not part of the completed CNN recognition pipeline.
+```bash
+python -m src.nlp.translate --setup     # once
+python -m src.nlp.translate "D21 N35"
+python -m src.nlp.app                   # web demo
+```
+
+**Limitations:** images are limited to the 25 classes (typed codes are not). Signs must be given one per image, in reading order. Translations are approximate. The setup score is not a fair test score, because the pretrained model was likely trained on the same corpus.
