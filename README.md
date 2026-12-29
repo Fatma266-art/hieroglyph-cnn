@@ -1,32 +1,30 @@
-# 𓂀 Egyptian Hieroglyph Recognition with CNNs
+# 𓂀 Egyptian Hieroglyph Recognition with CNNs and NLP
 
-An Egyptian hieroglyph recognition system that classifies a single hieroglyph image into its **Gardiner code** (e.g. `D21`, `G17`, `N35`), then provides its Arabic equivalent, sign type, transliteration, and meaning.
-
-The project also includes **Grad-CAM visualization** to explain CNN predictions and an interactive **Gradio demo**.
+This project classifies hieroglyph images into their **Gardiner codes** (e.g. `D21`, `G17`, `N35`), shows the sign's information with a **Grad-CAM** explanation, and translates sign sequences into English and Arabic.
 
 **Dataset:** [HamdiJr/Egyptian_hieroglyphs](https://huggingface.co/datasets/HamdiJr/Egyptian_hieroglyphs) (Hugging Face)
 
 ---
 
-## Project Pipeline
+## Pipeline
 
 ```text
-Hieroglyph image (grayscale, 64x64)
-        ↓
-      Best CNN
-        ↓
-Gardiner code + confidence (e.g. D21)
-        ↓
-Gardiner → Arabic lookup table
-        ↓
-Arabic equivalent + sign type + transliteration + meaning
-        ↓
-Grad-CAM heatmap and visualization
+Single sign                          Sign sequence
+-----------                          -------------
+Image (grayscale, 64x64)             One or more images
+        ↓                                    ↓
+      VGG16                          Split into signs, then VGG16
+        ↓                                    ↓
+Gardiner code + confidence           Gardiner codes (e.g. I10 D46 I9)
+        ↓                                    ↓
+Lookup table + Grad-CAM              hiero-transformer → English
+                                             ↓
+                                     NLLB-200 → Arabic
 ```
 
 ---
 
-## Shared Setup (agreed by everyone)
+## Shared Setup
 
 | Item | Value |
 |---|---|
@@ -34,98 +32,84 @@ Grad-CAM heatmap and visualization
 | Split | Stratified 70 / 15 / 15, fixed in `splits.json` |
 | Samples | train 1940 · val 416 · test 416 |
 | Random seed | `42` |
-| Image size | `64x64` for from-scratch models, `224x224` for pretrained |
-| Augmentation | Light rotation (±10°), small shift and zoom, **no horizontal flip** |
-| Git workflow | One branch per person, Pull Request into `main` |
+| Image size | `64x64` from scratch, `224x224` pretrained, `299x299` Inception v3 |
+| Augmentation | Rotation (±10°), small shift and zoom, **no horizontal flip** |
 
-> Do **not** re-run `prepare.py`. It was run once to generate `classes.json` and `splits.json`. Everyone must use the same files.
+> Do **not** re-run `prepare.py`. Everyone must use the same `classes.json` and `splits.json`.
 
 ---
 
 ## Getting Started
 
-```bash
+```powershell
 git clone https://github.com/Fatma266-art/hieroglyph-cnn.git
 cd hieroglyph-cnn
 python -m venv .venv
-.venv\Scripts\Activate.ps1        # Windows PowerShell
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+$env:PYTHONPATH="."
 ```
 
-### Load the data
+Run all commands from the project root, and set `PYTHONPATH` in every new terminal.
 
-```python
-from src.data import *
+The demos need `vgg16.pth` in the project root. Other checkpoints (`*.pth`) are git-ignored.
 
-set_seed()
+---
 
-# From-scratch models (1 channel, 64x64)
-loaders, classes = get_loaders(batch_size=32, size=64)
+## Usage
 
-# Pretrained models (3 channels, 224x224)
-loaders, classes = get_loaders(batch_size=32, size=224, pretrained=True)
+### Single-sign demo
+
+```powershell
+python src/Shaimaa/demo.py
 ```
 
-`loaders` is a dictionary containing `train`, `val`, and `test` DataLoaders.
+Upload one sign to see the predicted code, confidence, transliteration, Arabic equivalent, sign type, meaning and Grad-CAM heatmap.
 
-### Train and evaluate
+### Translation demo
 
-```python
-from src.utils import train, evaluate
-
-history = train(model, loaders, epochs=30, lr=1e-4, save_path="model.pth")
-print(evaluate(model, loaders["test"])["acc"])
+```powershell
+python make_test_images.py        # single signs and words from the test split
+python make_sentence_images.py    # several signs in one image
+python -m src.nlp.app
 ```
 
-- `train()` saves the checkpoint with the best validation accuracy.
-- `evaluate()` returns `loss`, `acc`, `preds`, and `trues`.
+Upload either several separate images (read in file-name order) or one image with signs side by side, separated by wide white gaps. The codes can be corrected by hand before translating.
 
-### Reproduce the VGG16 result
+The translation models are downloaded on first use (several GB). `nlp_config.json` is included, so `--setup` does not need to be run again.
 
-```bash
-python -m src.train_vgg16
-python -m src.eval_vgg16
+### Evaluate and train VGG16
+
+```powershell
+python -m src.eval_vgg16     # test accuracy of vgg16.pth
+python -m src.train_vgg16    # retrain (overwrites vgg16.pth)
 ```
 
 ---
 
-## Hieroglyph Interpretation & Visualization
+## Results
 
-### 1. Gardiner Code Lookup
+| Model | Test Accuracy | Owner |
+|---|---|---|
+| 3-block CNN baseline | 95.9% | Person 2 |
+| Improved 3-block CNN | 97.4% | Person 2 |
+| VGG16 (from scratch, BatchNorm) | **97.6%** | Person 1 |
+| ResNet50 (ImageNet pretrained) | **98.1%** | Person 2 |
+| DenseNet121 | – | Person 3 |
+| Inception v3 (transfer learning) | – | Person 3 |
 
-The lookup table maps the 25 selected Gardiner codes to their corresponding information.
+ResNet50 scores slightly higher than VGG16. VGG16 is used in the demos because the difference is small (about two test images) and it works on small 64x64 images.
 
-The table is stored in `gardiner_table.csv` and includes:
+The dataset is imbalanced (403 images for `N35`, 30 for `N37`), so precision, recall, F1-score and a confusion matrix should be read together with accuracy.
 
-- Gardiner code
-- Transliteration
-- Arabic equivalent
-- Sign type
-- Meaning and additional notes
+---
 
-### 2. Grad-CAM Visualization
+## NLP Models
 
-Grad-CAM is applied to the best-performing CNN model to visualize the image regions that contribute to its prediction.
+- [hiero-transformer](https://huggingface.co/mattiadc/hiero-transformer) (De Cao et al. 2024, CC BY-SA 4.0): pretrained M2M100 model for Ancient Egyptian.
+- [NLLB-200 distilled 600M](https://huggingface.co/facebook/nllb-200-distilled-600M) (CC BY-NC 4.0, non-commercial): English to Arabic.
 
-It generates:
-- A heatmap highlighting important image regions.
-- An overlay combining the heatmap with the original hieroglyph image.
-
-### 3. Interactive Demo
-
-The project includes a Gradio interface for testing the complete recognition pipeline.
-
-Run the demo:
-
-```bash
-python src/Shaimaa/demo.py
-```
-
-Upload a hieroglyph image to view:
-- Predicted Gardiner code.
-- Prediction confidence.
-- Arabic equivalent and sign information.
-- Grad-CAM visualization.
+We did not train either model.
 
 ---
 
@@ -140,29 +124,13 @@ hieroglyph-cnn/
 │   ├── Hend/              # DenseNet121, Inception v3, Optuna, comparison
 │   ├── Shaimaa/           # Gardiner table, Grad-CAM, demo
 │   └── nlp/               # translation and multi-sign demo
+├── make_test_images.py
+├── make_sentence_images.py
+├── nlp_config.json
 ├── classes.json
 ├── splits.json
 └── requirements.txt
 ```
-
-Run all commands from the project root. Set `PYTHONPATH` first (PowerShell: `$env:PYTHONPATH="."`).
-
-> Model checkpoints (`*.pth`) are git-ignored. Put `vgg16.pth` in the project root.
-
----
-
-## Results
-
-| Model | Test Accuracy | Owner |
-|---|---|---|
-| VGG16 (from scratch, BatchNorm) | **97.6%** | Person 1 |
-| 3-block CNN baseline | 95.9% | Person 2 |
-| Improved 3-block CNN | 97.4% | Person 2 |
-| ResNet50 | **98.1%** (ImageNet pretrained) | Person 2 |
-| DenseNet121 | – | Person 3 |
-| Inception v3 (transfer learning) | – | Person 3 |
-
-**Evaluation Note:** The dataset is imbalanced (from 403 images for `N35` down to 30 for `N37`). Therefore, in addition to accuracy, models should be evaluated using precision, recall, F1-score, and a confusion matrix.
 
 ---
 
@@ -170,26 +138,16 @@ Run all commands from the project root. Set `PYTHONPATH` first (PowerShell: `$en
 
 | Person | Responsibilities |
 |---|---|
-| **1** | Data pipeline, shared `train()` / `evaluate()`, VGG16 from scratch |
-| **2** | 3-block CNN baseline and improved version, feature maps, ResNet50, metrics code |
-| **3** | DenseNet121, Inception v3 transfer learning (feature extraction + fine-tuning), Optuna, final comparison table |
-| **4** | Gardiner → Arabic lookup table, Grad-CAM on the best model, interactive Gradio demo |
+| **1** | Data pipeline, shared `train()` / `evaluate()`, VGG16 |
+| **2** | Baseline and improved CNN, feature maps, ResNet50, metrics |
+| **3** | DenseNet121, Inception v3, Optuna, model comparison |
+| **4** | Gardiner lookup table, Grad-CAM, Gradio demo |
 
 ---
 
-## NLP: Translating Sign Sequences
+## Limitations
 
-```text
-Sign images → VGG16 → Gardiner codes → hiero-transformer → English → NLLB-200 → Arabic
-```
-
-- [hiero-transformer](https://huggingface.co/mattiadc/hiero-transformer) (De Cao et al. 2024, CC BY-SA 4.0): pretrained M2M100 model for Ancient Egyptian. We did not train it.
-- [NLLB-200 distilled 600M](https://huggingface.co/facebook/nllb-200-distilled-600M) (CC BY-NC 4.0, non-commercial): English to Arabic.
-
-```bash
-python -m src.nlp.translate --setup     # once
-python -m src.nlp.translate "D21 N35"
-python -m src.nlp.app                   # web demo
-```
-
-**Limitations:** images are limited to the 25 classes (typed codes are not). Signs must be given one per image, in reading order. Translations are approximate. The setup score is not a fair test score, because the pretrained model was likely trained on the same corpus.
+- Image recognition covers only the 25 classes.
+- Sign splitting does not work on photos of real inscriptions or on stacked signs.
+- The test words and sentences are composed by us; the sign images come from the test split.
+- Translation quality is low, and outputs should not be treated as reliable.

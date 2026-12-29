@@ -2,7 +2,7 @@
 import json
 import re
 from pathlib import Path
-
+import numpy as np
 import gradio as gr
 import torch
 from PIL import Image
@@ -22,13 +22,26 @@ def natural(path):
     return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", Path(path).name)]
 
 
+def split_signs(img, gap=20):
+    """Cut one image into signs at wide white gaps, left to right."""
+    a = np.array(img.convert("L"))
+    blank = "".join("1" if c else "0" for c in (a >= 250).all(axis=0))
+    cuts = [0] + [x for m in re.finditer("1{%d,}" % gap, blank) for x in m.span()] + [a.shape[1]]
+    signs = []
+    for left, right in zip(cuts[::2], cuts[1::2]):
+        rows = np.where((a[:, left:right] < 250).any(axis=1))[0]
+        if right - left > 4 and len(rows):
+            signs.append(img.crop((left, int(rows[0]), right, int(rows[-1]) + 1)))
+    return signs
+
+
 def recognize(files):
-    """Images are read in file-name order: 1.png, 2.png, ..."""
     codes = []
     for f in sorted(files or [], key=natural):
-        x = eval_tf(Image.open(f).convert("L")).unsqueeze(0)
-        with torch.inference_mode():
-            codes.append(classes[model(x).argmax(1).item()])
+        for sign in split_signs(Image.open(f).convert("L")):
+            x = eval_tf(sign).unsqueeze(0)
+            with torch.inference_mode():
+                codes.append(classes[model(x).argmax(1).item()])
     return " ".join(codes)
 
 
