@@ -1,9 +1,3 @@
-"""تدريب DenseNet121.
-
-التشغيل (من root المشروع عشان classes.json و splits.json):
-    python train_densenet121.py                    # from scratch, 64x64, قناة واحدة
-    python train_densenet121.py --pretrained       # ImageNet, 224x224, 3 قنوات
-"""
 import argparse
 import os
 import time
@@ -21,7 +15,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch-size", type=int, default=32)
-    ap.add_argument("--size", type=int, default=None, help="الافتراضي 64 (scratch) أو 224 (pretrained)")
+    ap.add_argument("--size", type=int, default=None, help="Default: 64 (scratch) or 224 (pretrained)")
     ap.add_argument("--pretrained", action="store_true")
     args = ap.parse_args()
 
@@ -49,7 +43,6 @@ def main():
     history = train(model, loaders, epochs=args.epochs, lr=args.lr, device=device, save_path=ckpt)
     train_time = time.perf_counter() - t0
 
-    # التقييم على الـ test بأفضل checkpoint (حسب val_acc)
     model.load_state_dict(torch.load(ckpt, map_location=device, weights_only=True))
     test = evaluate(model, loaders["test"], device)
 
