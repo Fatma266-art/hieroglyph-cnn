@@ -1,13 +1,3 @@
-"""جدول المقارنة النهائي بين كل الموديلات: الدقة، عدد الـ parameters، زمن التدريب.
-
-بيقرا كل results/models/*.json (اللي بتتكتب بـ src.results.save_result) ويطلّع:
-    results/comparison.csv
-    results/comparison.md
-    results/plots/comparison.png
-
-التشغيل:
-    python compare_models.py
-"""
 import glob
 import json
 import os
@@ -46,7 +36,7 @@ def to_markdown(df):
 def main():
     df = load_results()
     if df.empty:
-        raise SystemExit(f"مفيش نتائج في {MODELS_DIR}. شغّلي سكريبتات التدريب الأول.")
+        raise SystemExit(f"No results found in {MODELS_DIR}. Run the training scripts first.")
 
     df = df.sort_values("Test Acc (%)", ascending=False).reset_index(drop=True)
     os.makedirs(PLOTS_DIR, exist_ok=True)
