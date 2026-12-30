@@ -24,7 +24,7 @@ def get_label_from_path(img):
 def load_raw():
     ds = load_dataset("HamdiJr/Egyptian_hieroglyphs")
     ds = ds["train"] if "train" in ds else ds[list(ds.keys())[0]]
-    print(ds)            # شوفي الأعمدة هنا
+    print(ds)            
     print(ds.features)
     return ds
 
