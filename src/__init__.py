@@ -1,4 +1,4 @@
-"""Lets `from src.data import ...` work while files stay in each member's folder."""
+
 from pathlib import Path
 
 _root = Path(__file__).resolve().parent

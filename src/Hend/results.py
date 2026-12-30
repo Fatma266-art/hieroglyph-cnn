@@ -1,7 +1,3 @@
-"""حفظ نتائج كل موديل في results/models/<name>.json عشان compare_models.py يجمعها.
-
-أي حد في الفريق يقدر يستخدم save_result() مع موديله، وهيظهر في جدول المقارنة تلقائيًا.
-"""
 import json
 import os
 
@@ -55,7 +51,6 @@ def plot_confusion(test, classes, name):
 
 def save_result(name, display_name, test, history, total_params, trainable_params,
                 train_time_sec, classes=None, extra=None, stage_boundary=None):
-    """test = ناتج utils.evaluate(model, loaders['test'])."""
     macro_f1 = f1_score(test["trues"], test["preds"], average="macro", zero_division=0)
     result = {
         "name": name,

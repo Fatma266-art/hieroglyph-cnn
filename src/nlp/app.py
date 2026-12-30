@@ -1,4 +1,4 @@
-"""Images -> VGG16 -> Gardiner codes -> meaning.  Run: python -m src.nlp.app"""
+
 import json
 import re
 from pathlib import Path

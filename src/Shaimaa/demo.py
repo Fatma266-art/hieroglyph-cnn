@@ -12,9 +12,7 @@ from src.utils import get_device
 from gradcam import generate_gradcam
 
 
-# ==========================================
-# 1. Load Classes and Gardiner Information
-# ==========================================
+
 
 BASE_DIR = Path(__file__).resolve().parent
 ROOT = BASE_DIR.parents[1]
@@ -39,9 +37,6 @@ if not classes:
     raise ValueError("No classes found in classes.json.")
 
 
-# ==========================================
-# 2. Load Trained Model
-# ==========================================
 
 device = get_device()
 
@@ -65,9 +60,7 @@ model.to(device)
 model.eval()
 
 
-# ==========================================
-# 3. Image Preprocessing
-# ==========================================
+
 
 _, eval_tf = get_transforms(64)
 
@@ -119,9 +112,7 @@ Gardiner information is not available in the database.
     return result
 
 
-# ==========================================
-# 5. Prediction Function
-# ==========================================
+
 
 
 def predict(image):
@@ -218,9 +209,7 @@ Something went wrong while processing the image.
 
 
 
-# ==========================================
-# 6. Build Gradio Interface
-# ==========================================
+
 
 with gr.Blocks(
     theme=gr.themes.Soft(),
@@ -311,9 +300,6 @@ with gr.Blocks(
         ]
     )
 
-# ==========================================
-# 7. Launch Application
-# ==========================================
 
 if __name__ == "__main__":
 

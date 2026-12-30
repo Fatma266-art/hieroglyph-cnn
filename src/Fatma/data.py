@@ -9,15 +9,15 @@ from torchvision import transforms as T
 import os
 
 SEED = 42
-TOP_K = 25                 # عدد الـ classes (20-30)
-IMG_COL, LABEL_COL = "image", "label"   # اتأكدي من الأسماء الحقيقية
+TOP_K = 25                
+IMG_COL, LABEL_COL = "image", "label" 
 
 def set_seed(seed=SEED):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
 
 
 def get_label_from_path(img):
-    """الـ label = اسم الفولدر اللي فيه الصورة (كود Gardiner)."""
+    
     return os.path.basename(os.path.dirname(img.filename))
 
 
@@ -36,7 +36,7 @@ def get_labels(ds):
     return cache
 
 def build_splits(ds, top_k=TOP_K, seed=SEED):
-    """يستبعد UNKNOWN، ياخد أكتر top_k classes، ويعمل stratified split 70/15/15."""
+    
     labels = get_labels(ds)
     counts = Counter(l for l in labels if str(l).upper() != "UNKNOWN")
     classes = [c for c, _ in counts.most_common(top_k)]

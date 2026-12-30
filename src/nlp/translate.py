@@ -1,8 +1,4 @@
-"""Gardiner codes -> English (hiero-transformer) -> Arabic (NLLB).
 
-Run once from the project root:  python -m src.nlp.translate --setup
-Then:                            python -m src.nlp.translate "D21 N35"
-"""
 import argparse
 import json
 import re
