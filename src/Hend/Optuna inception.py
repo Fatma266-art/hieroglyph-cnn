@@ -1,14 +1,3 @@
-"""Optuna: ضبط hyperparameters لمرحلة Feature Extraction في Inception v3.
-
-بيضبط: learning rate, dropout, batch size.
-(utils.train بيستخدم Adam بدون weight decay، فبنضبط بس اللي train_inception.py هيقدر يستخدمه.)
-
-بيشتغل على subset ثابت ومتوازن (stratified) من train/val، والـ test عمره ما بيتستخدم هنا.
-النتيجة بتتحفظ في results/optuna_inception_best.json وبيقراها train_inception.py.
-
-التشغيل:
-    python optuna_inception.py --trials 10 --epochs 4
-"""
 import argparse
 import gc
 import json
@@ -43,7 +32,7 @@ def stratified_subset(ds, fraction):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=10)
-    ap.add_argument("--epochs", type=int, default=4, help="epochs لكل trial")
+    ap.add_argument("--epochs", type=int, default=4, help="epochs per trial")
     ap.add_argument("--train-frac", type=float, default=0.5)
     ap.add_argument("--val-frac", type=float, default=0.5)
     args = ap.parse_args()
@@ -51,7 +40,6 @@ def main():
     device = get_device()
     set_seed(SEED)
 
-    # get_loaders مرة واحدة بس (تحميل الداتا + حساب الـ labels بياخد وقت)
     base_loaders, classes = get_loaders(batch_size=32, size=299, pretrained=True)
     num_classes = len(classes)
     train_sub = stratified_subset(base_loaders["train"].dataset, args.train_frac)
