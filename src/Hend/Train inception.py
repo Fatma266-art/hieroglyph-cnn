@@ -1,16 +1,3 @@
-"""Transfer Learning بـ Inception v3: Feature Extraction ثم Fine-tuning.
-
-المرحلة 1: الـ backbone متجمّد، بنتدرب على الـ fc الجديدة بس.
-المرحلة 2: بنحمّل أحسن checkpoint من المرحلة 1، ونفك تجميد Mixed_7a/7b/7c،
-           ونكمل بـ lr أصغر (lr * ft-lr-factor).
-
-الـ hyperparameters بتتقرأ من results/optuna_inception_best.json لو موجود
-(شغّلي optuna_inception.py الأول)، وممكن تتعمل override من الـ CLI.
-
-التشغيل:
-    python train_inception.py
-    python train_inception.py --lr 5e-4 --dropout 0.3 --batch-size 32
-"""
 import argparse
 import json
 import os
@@ -60,7 +47,6 @@ def main():
     ft_ckpt = "checkpoints/inception_v3_finetuned.pth"
     common_extra = {"lr": args.lr, "dropout": args.dropout, "batch_size": args.batch_size, "size": 299}
 
-    # ---------- المرحلة 1: Feature Extraction ----------
     model = build_inception_v3(num_classes, dropout=args.dropout, freeze_backbone=True)
     total, trainable_fe = count_params(model)
     print(f"[FE] params total={total:,} trainable={trainable_fe:,}")
@@ -77,7 +63,6 @@ def main():
         extra={**common_extra, "stage": "feature_extraction"},
     )
 
-    # ---------- المرحلة 2: Fine-tuning ----------
     unfreeze_last_blocks(model)
     _, trainable_ft = count_params(model)
     ft_lr = args.lr * args.ft_lr_factor
@@ -90,12 +75,11 @@ def main():
     best_fe_val = max(h["val_acc"] for h in hist_fe)
     best_ft_val = max(h["val_acc"] for h in hist_ft)
     if best_ft_val < best_fe_val:
-        print(f"[warning] fine-tuning val_acc ({best_ft_val:.4f}) أقل من feature extraction ({best_fe_val:.4f})")
+        print(f"[warning] Fine-tuning val_acc ({best_ft_val:.4f}) is lower than feature extraction ({best_fe_val:.4f})")
 
     load_ckpt(model, ft_ckpt, device)
     test_ft = evaluate(model, loaders["test"], device)
 
-    # زمن الـ fine-tuning في الجدول = المرحلتين معًا (الـ FT بيعتمد على المرحلة 1)
     combined = [{**h, "stage": "feature_extraction"} for h in hist_fe] + \
                [{**h, "stage": "fine_tuning"} for h in hist_ft]
     save_result(
